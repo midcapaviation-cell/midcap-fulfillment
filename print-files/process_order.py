@@ -489,7 +489,7 @@ def main(argv=None):
     now=datetime.datetime.now(datetime.timezone.utc).astimezone(__import__('zoneinfo').ZoneInfo('America/New_York')).strftime('%Y-%m-%d %H:%M')
     c=lambda s: BT+s+BT
     L=[f'# Order {order_id or slug}','',f'Processed {now} ET by print-files/process_order.py. **Nothing has been uploaded, listed or sent.**','',
-       f'**Status: {"NEEDS REVIEW" if review else ("PROOF READY - waiting for Jeremy\'s approval" if gen_ok else "NOT GENERATED")}**','',
+       '**Status: ' + ('NEEDS REVIEW' if review else ("PROOF READY - waiting for Jeremy's approval" if gen_ok else 'NOT GENERATED')) + '**','',
        '## Etsy order fields (as received)','',
        f'- Order ID: {order_id or "(none given)"}',f'- Product: {product_s or "(not given)"} -> {product or "?"}',
        f'- Colour / style: {color_s or "(not given)"}'+(f' -> {colour}' if colour else ''),f'- Size: {size_s or "(not given)"}'+(f' / Quantity: {qty}' if qty else ''),
