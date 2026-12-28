@@ -1,0 +1,7 @@
+out/
+state/*.json
+node_modules/
+__pycache__/
+print-files/orders/
+print-files/templates/cache/*
+!print-files/templates/cache/.gitkeep

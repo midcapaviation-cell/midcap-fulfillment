@@ -1,0 +1,8 @@
+{
+  "name": "midcap-aviation-fulfillment",
+  "private": true,
+  "description": "Node dependency for SVG rasterizing (templates/render.js)",
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}
