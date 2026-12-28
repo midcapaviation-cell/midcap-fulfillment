@@ -125,11 +125,16 @@ def parse_colour(product,s):
 # ------------------------------------------------------------------ note parsing
 NWORD={'one':'1','two':'2','three':'3','four':'4','five':'5'}
 PROF_NUM=r'\b(low|high)\s*-?\s*wing(?:ed)?\s*(?:profile\s*|style\s*|option\s*|#\s*|no\.?\s*|number\s*)?[-:#]?\s*([1-5]|one|two|three|four|five)\b(?![a-z0-9])'
+# 2026-12-28: nine generic profiles. "Taildragger 1..3" (optional hyphen/space, case-insensitive); bare "Taildragger" goes to review.
+TD_ANY=r'\btail\s*-?\s*draggers?\b'
+TD_NUM=r'\btail\s*-?\s*draggers?\s*(?:profile\s*|style\s*|option\s*|#\s*|no\.?\s*|number\s*)?[-:#]?\s*([1-3]|one|two|three)\b(?![a-z0-9])'
+BAD_NUM=r'\b(?:(?:low|high)\s*-?\s*wing|tail\s*-?\s*draggers?)\s*(?:profile\s*|style\s*|option\s*|#\s*|no\.?\s*|number\s*)?[-:#]?\s*(?:[06789]|[1-9][0-9]+)\b(?![a-z0-9])'
+PROFILE_LIST='High-wing, Low-wing 1, Low-wing 2, Low-wing 3, Low-wing 4, Low-wing 5, Taildragger 1, Taildragger 2 or Taildragger 3'
 def parse_note(note):
     raw=note or ''
     t=raw.replace('\u2013','-').replace('\u2014','-').replace('\u2212','-')
     t=re.sub(r'[“”"]',' ',t)
-    res=dict(n_cands=[],n_bad=[],wing_high=False,wing_low=False,low_nums=set(),high_nums=set(),
+    res=dict(bad_nums=set(),n_cands=[],n_bad=[],wing_high=False,wing_low=False,low_nums=set(),high_nums=set(),td_nums=set(),td_any=False,
              airports=[],design_home=False,design_plane=False,design_poster=False)
     u=t
     if re.search(r'home\s*-?\s*field|homefield',u,re.I): res['design_home']=True
@@ -141,11 +146,19 @@ def parse_note(note):
     for m in re.finditer(r'\b(low|high)\s*-?\s*wing(?:ed)?\b',u,re.I):
         if m.group(1).lower()=='low': res['wing_low']=True
         else: res['wing_high']=True
+    for m in re.finditer(TD_NUM,u,re.I):
+        res['td_nums'].add(NWORD.get(m.group(1).lower(),m.group(1)))
+    if re.search(TD_ANY,u,re.I): res['td_any']=True
+    # a profile number outside the offered range (e.g. "Low-wing 6", "Taildragger 4") is never guessed: review
+    for m in re.finditer(BAD_NUM,u,re.I):
+        res['bad_nums'].add(' '.join(m.group(0).split()))
     for m in re.finditer(r'\b(lw|hw)\s*-?\s*([1-5])\b',u,re.I):
         if m.group(1).lower()=='lw': res['wing_low']=True; res['low_nums'].add(m.group(2))
         else: res['wing_high']=True; res['high_nums'].add(m.group(2))
     work=re.sub(PROF_NUM,lambda m:m.group(1)+' wing ',u,flags=re.I)
     work=re.sub(r'\b(lw|hw)\s*-?\s*[1-5]\b',' ',work,flags=re.I)
+    work=re.sub(TD_NUM,' ',work,flags=re.I)
+    work=re.sub(TD_ANY,' ',work,flags=re.I)
     taken=[]
     # with leading N, allowing spaces/dashes between characters: N499GT, n 499 gt, N-499-GT
     for m in re.finditer(r'(?<![A-Za-z0-9])[Nn](?![A-Za-z])',work):
@@ -174,7 +187,7 @@ def parse_note(note):
         i=k
         res['n_cands'].append('N'+body.upper()); taken.append((m.start(),i))
     # labelled tail number without N, or bare tokens containing letters (499GT) when a plane context exists
-    plane_ctx=res['wing_low'] or res['wing_high'] or res['design_plane']
+    plane_ctx=res['wing_low'] or res['wing_high'] or res['td_any'] or res['design_plane']
     for m in re.finditer(r'(?<![A-Za-z0-9-])([0-9][0-9A-Za-z]{0,5})(?![A-Za-z0-9])',work):
         if any(a<=m.start()<b for a,b in taken): continue
         tok=m.group(1).upper()
@@ -223,17 +236,19 @@ def suggestion(kind,**k):
     if kind=='multi_n':
         return MSG_HEAD+f"We found more than one tail number in your note ({', '.join(k['ns'])}). Which one should we print?"
     if kind=='wing_missing':
-        return MSG_HEAD+"Is your plane a high-wing or a low-wing? We print a generic high-wing or low-wing side profile."
+        return MSG_HEAD+"Which plane profile would you like? Please choose one of our nine generic side profiles (see the profile chart in the listing photos): "+PROFILE_LIST+"."
+    if kind=='taildragger_unnumbered':
+        return MSG_HEAD+"Which taildragger profile would you like? Please choose one of our generic taildragger side profiles (see the profile chart in the listing photos): Taildragger 1, Taildragger 2 or Taildragger 3, or any of the other profiles: "+PROFILE_LIST+"."
     if kind=='low_unnumbered':
-        return MSG_HEAD+"We print one generic low-wing side profile. Could you confirm you'd like the low-wing profile?"
+        return MSG_HEAD+"Which low-wing profile would you like? Please choose one of our generic side profiles (see the profile chart in the listing photos): "+PROFILE_LIST+"."
     if kind=='retired_profile':
-        return MSG_HEAD+f"The numbered plane profiles are no longer offered ({k['what']}). We now print one generic high-wing profile and one generic low-wing profile. Which would you like: high-wing or low-wing?"
+        return MSG_HEAD+f"We couldn't match the plane profile ({k['what']}) to one of our options. Please choose one of our nine generic side profiles (see the profile chart in the listing photos): "+PROFILE_LIST+"."
     if kind=='wing_conflict':
-        return MSG_HEAD+f"Your note mentions {k['what']}. Could you confirm which single profile you'd like: high-wing or low-wing?"
+        return MSG_HEAD+f"Your note mentions {k['what']}. Could you confirm which single profile you'd like? Please choose one of our nine generic side profiles (see the profile chart in the listing photos): "+PROFILE_LIST+"."
     if kind=='high_numbered':
-        return MSG_HEAD+"We print one generic high-wing side profile. Could you confirm you'd like the high-wing profile?"
+        return MSG_HEAD+"Which plane profile would you like? Please choose one of our nine generic side profiles (see the profile chart in the listing photos): "+PROFILE_LIST+"."
     if kind=='restricted':
-        return MSG_HEAD+"Just so you know, our designs use generic high-wing and low-wing side profiles, and we can't add manufacturer or model names, logos, emblems or airline liveries. Would you like to go ahead with a generic profile? If so, please tell us which one: high-wing or low-wing."
+        return MSG_HEAD+"Just so you know, our designs use generic plane side profiles, and we can't add manufacturer or model names, logos, emblems or airline liveries. Would you like to go ahead with a generic profile? If so, please tell us which one (see the profile chart in the listing photos): "+PROFILE_LIST+"."
     if kind=='unknown_airport':
         return MSG_HEAD+f"We couldn't find a US airport with the identifier \"{k['code']}\". Could you check the code and send the 3-letter FAA identifier or 4-letter ICAO code (for example FDK or KFDK), plus the airport name and city?"
     if kind=='no_diagram':
@@ -269,7 +284,7 @@ def main(argv=None):
     ap.add_argument('json_file',nargs='?',help='JSON file with the Etsy order fields')
     ap.add_argument('--order-id'); ap.add_argument('--product',help='product type / listing title, e.g. "Your Plane tee", "Home-field hoodie", "poster"')
     ap.add_argument('--color','--colour',dest='color'); ap.add_argument('--size'); ap.add_argument('--note',help='buyer personalization note (free text)')
-    ap.add_argument('--profile',help='plane profile chosen in an Etsy dropdown: "High-wing" or "Low-wing"')
+    ap.add_argument('--profile',help='plane profile chosen in the separate Etsy "Plane profile" field: "High-wing", "Low-wing 1".."Low-wing 5" (plain "Low-wing" = Low-wing 2) or "Taildragger 1".."Taildragger 3"')
     ap.add_argument('--quantity',default=None)
     ap.add_argument('--poster-sizes',default=None,help='poster sizes, e.g. "18x24,8x10" (default 18x24,12x18,11x14,8x10,24x36)')
     ap.add_argument('--out-root',default=ORDERS)
@@ -355,7 +370,7 @@ def main(argv=None):
 
     design=None
     if product=='poster' or (product is None and P['design_poster']): design='poster'
-    elif n_ok or n_bad or P['design_plane'] or P['wing_high'] or P['wing_low']: design='tail'
+    elif n_ok or n_bad or P['design_plane'] or P['wing_high'] or P['wing_low'] or P['td_any']: design='tail'
     elif P['design_home']: design='homefield'
     elif airc: design='homefield'
     if design is None and re.search(r'home\s*-?\s*field',product_s or '',re.I) and not note.strip():
@@ -399,21 +414,42 @@ def main(argv=None):
         n=n_ok[0] if len(n_ok)==1 else None
         if n: info.append(f'Tail number {n}: shape OK (FAA rules; the registry is not checked, the number is printed as given)'); parsed['n_number']=n
         prof=None
-        if P['wing_high'] and P['wing_low']:
-            review.append(('Note mentions both high-wing and low-wing.',suggestion('wing_conflict',what='both high-wing and low-wing')))
+        # 2026-12-28: nine generic profiles, chosen in the separate "Plane profile" field (or named in the note):
+        #   High-wing -> high-wing-nasa            Low-wing 3 -> low-wing-3        Taildragger 1 -> taildragger-1
+        #   Low-wing 1 -> low-wing-1               Low-wing 4 -> low-wing-4        Taildragger 2 -> taildragger-2
+        #   Low-wing 2 -> low-wing-nasa            Low-wing 5 -> low-wing-5        Taildragger 3 -> taildragger-3
+        #   plain Low-wing -> low-wing-nasa (Low-wing 2)      bare Taildragger (no number) -> review
+        # Numbered Low-wing 1..5 are no longer retired.
+        chosen=[]   # (canonical id, buyer label)
+        if P['high_nums']:
+            review.append(('Note names a numbered high-wing profile ('+', '.join('High-wing '+x for x in sorted(P['high_nums']))+'), which is not one of the nine profiles.',
+                           suggestion('retired_profile',what=', '.join('High-wing '+x for x in sorted(P['high_nums'])))))
         elif P['wing_high']:
-            prof='high-wing-nasa'                            # generic high-wing (NASA TP-1927 redraw)
-        elif P['wing_low']:
-            prof='low-wing-nasa'                             # generic low-wing (NASA TP-2644 redraw)
-        else:
+            chosen.append(('high-wing-nasa','High-wing'))
+        for x in sorted(P['low_nums']):
+            chosen.append(('low-wing-nasa' if x=='2' else f'low-wing-{x}', f'Low-wing {x}'))
+        if P['wing_low'] and not P['low_nums']:
+            chosen.append(('low-wing-nasa','Low-wing'))
+        for x in sorted(P['td_nums']):
+            chosen.append((f'taildragger-{x}', f'Taildragger {x}'))
+        if P['bad_nums']:
+            review.append(('Note names a plane profile number that is not offered ('+', '.join(sorted(P['bad_nums']))+').',
+                           suggestion('retired_profile',what=', '.join(sorted(P['bad_nums'])))))
+        if P['td_any'] and not P['td_nums']:
+            review.append(('Note says "Taildragger" without a profile number (Taildragger 1, 2 or 3).',suggestion('taildragger_unnumbered')))
+        ids=list(dict.fromkeys(c[0] for c in chosen))
+        if len(ids)>1:
+            review.append(('Note mentions more than one plane profile: '+', '.join(dict.fromkeys(c[1] for c in chosen))+'.',
+                           suggestion('wing_conflict',what=', '.join(dict.fromkeys(c[1] for c in chosen)))))
+        elif len(ids)==1 and not P['high_nums'] and not P['bad_nums']:
+            prof=ids[0]
+        elif not chosen and not P['high_nums'] and not P['bad_nums'] and not (P['td_any'] and not P['td_nums']):
             review.append(('No wing type / plane profile found.',suggestion('wing_missing')))
-        # 2026-12-15: the numbered profiles (high-wing-1, low-wing-1..5) are retired. A numbered request is NOT mapped
-        # to a current profile; the order goes to review and the buyer is asked to confirm high-wing or low-wing.
-        numbered=[f'High-wing {n}' for n in sorted(P['high_nums'])]+[f'Low-wing {n}' for n in sorted(P['low_nums'])]
-        if numbered and not (P['wing_high'] and P['wing_low']):
-            review.append(('Note names a retired numbered profile: '+', '.join(numbered)+'. Numbered profiles were retired on Dec 15, 2026; confirm generic high-wing or low-wing with the buyer.',
-                           suggestion('retired_profile',what=', '.join(numbered))))
-        if prof: info.append(f'Profile: {prof} (generic profile, no make/model'+('; NASA redraw, default for a plain high-wing/low-wing request' if prof.endswith('-nasa') else '')+')'); parsed['profile']=prof
+        if prof:
+            import sys as _sys
+            _sys.path.insert(0,os.path.join(HERE,'templates','aviation'))
+            import planes3 as _p3
+            info.append(f'Profile: {prof} ({_p3.LABELS[prof]}, generic profile, no make/model)'); parsed['profile']=prof
         home=None
         # On a tail-number order an unlabelled airport code is the optional HOME FIELD (listing single-box format: 'N172SP, Low-wing, KFDK'),
         # unless the note calls it a Home-field design or a poster.
@@ -454,7 +490,7 @@ def main(argv=None):
                 code=cc
         if (n_ok or n_bad) and design=='homefield':
             review.append(('Note contains a tail number as well as a Home-field design.',suggestion('both_designs')))
-        if (P['wing_high'] or P['wing_low']) and design=='homefield':
+        if (P['wing_high'] or P['wing_low'] or P['td_any']) and design=='homefield':
             review.append(('Note mentions a wing type as well as a Home-field design.',suggestion('both_designs')))
         if not review and code:
             if design=='homefield' and product in ('tee','hoodie') and colour:

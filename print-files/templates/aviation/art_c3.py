@@ -1,6 +1,6 @@
 import math
 from lib import *
-from planes3 import side, resolve, is_high
+from planes3 import side, resolve, is_high, is_taildragger
 
 def callout(x,y,n,col,tx,ty,r=0.17):
     """numbered circle at (x,y) with leader to target (tx,ty)"""
@@ -17,11 +17,16 @@ def _low(prop,wing,fus,fin,gear,old=False):
     return [(10,'prop',prop,(10.45,1.0)),(12,'wing',wing,(7.0,5.65) if old else (7.45,5.65,'abs')),(14,'fus',fus,(2.7,0.95)),(16,'fin',fin,(0.45,1.35)),(18,'gear',gear,(4.9,5.65) if old else (5.95,5.65,'abs'))]
 _PINS={
  'high-wing-1':[(10,'prop',(9.70,1.72),(10.45,1.0)),(12,'wing',(6.55,2.68),(6.7,0.95)),(14,'fus',(3.0,1.75),(2.7,5.65)),(16,'fin',(0.80,3.20),(0.45,1.35)),(18,'gear',(6.45,0.38),(5.95,5.65))],
- 'low-wing-1':_low((9.70,1.72),(6.55,0.93),(3.0,1.40),(0.70,2.70),(6.30,0.30),old=True),
- 'low-wing-2':_low((9.68,1.69),(6.50,1.02),(2.40,1.45),(0.55,2.90),(6.00,0.44)),
- 'low-wing-3':_low((9.68,1.83),(6.40,1.15),(3.00,1.40),(1.20,2.50),(6.60,0.23)),
- 'low-wing-4':_low((9.68,1.80),(6.40,1.40),(3.00,1.40),(1.15,2.35),(6.00,0.45)),
- 'low-wing-5':_low((9.68,1.67),(6.60,1.25),(3.00,1.40),(1.05,2.30),(6.40,0.55)),
+ # 2026-12-28 redrawn profiles (Jeremy approved the nine-profile set). Pin targets checked on each redrawn outline:
+ # prop dot on the spinner, wing dot on the wing, fuselage dot on the fuselage edge, fin dot on the vertical tail
+ # (V-tail surface for Low-wing 3), gear dot on a main wheel (taildraggers: the tail wheel stays unlabelled).
+ 'low-wing-1':_low((9.52,1.50),(6.30,0.66),(3.00,1.74),(0.55,2.35),(6.02,0.32)),
+ 'low-wing-3':_low((9.55,1.45),(6.30,0.80),(3.00,1.90),(0.62,2.25),(6.45,0.28)),
+ 'low-wing-4':_low((9.55,1.55),(6.30,0.74),(3.00,1.86),(1.05,2.55),(5.92,0.28)),
+ 'low-wing-5':_low((9.55,1.50),(6.30,0.68),(3.00,1.80),(0.55,2.30),(6.25,0.26)),
+ 'taildragger-1':[(10,'prop',(9.72,1.90),(10.45,1.0)),(12,'wing',(6.60,2.78),(6.7,0.95)),(14,'fus',(3.00,0.72),(2.7,5.65)),(16,'fin',(0.72,1.95),(0.45,1.35)),(18,'gear',(7.40,0.38),(5.95,5.65))],
+ 'taildragger-2':[(10,'prop',(9.68,1.90),(10.45,1.0)),(12,'wing',(6.40,2.62),(6.7,0.95)),(14,'fus',(3.00,0.68),(2.7,5.65)),(16,'fin',(0.55,1.95),(0.45,1.35)),(18,'gear',(7.75,0.38),(5.95,5.65))],
+ 'taildragger-3':[(10,'prop',(9.68,1.90),(10.45,1.0)),(12,'wing',(6.60,2.62),(6.7,0.95)),(14,'fus',(3.00,0.72),(2.7,5.65)),(16,'fin',(0.55,2.20),(0.45,1.35)),(18,'gear',(7.70,0.38),(5.95,5.65))],
  # 2026-12-15 NASA redraws (legacy aliases high/low). Pin targets re-checked on the NASA outlines Dec 15, 2026:
  # high-wing prop moved onto the spinner; low-wing prop moved onto the spinner and low-wing wing moved off the wheel fairing onto the wing.
  'high-wing-nasa':[(10,'prop',(9.62,1.45),(10.45,1.0)),(12,'wing',(6.30,2.35),(6.7,0.95)),(14,'fus',(3.00,0.79),(2.7,5.65)),(16,'fin',(0.60,2.30),(0.45,1.35)),(18,'gear',(6.50,0.25),(5.95,5.65))],
@@ -54,7 +59,8 @@ def back(ink,acc,sub,kind='high',nnum='N12345',field='KFDK'):
     # reg number + data
     o.append(T('pm_s',nnum,1.55,-0.05,8.25,ink,track=0.0))
     o.append(f'<rect x="0" y="8.42" width="{adv("pm_s",nnum,1.55,0.0)-0.1:.3f}" height="0.08" fill="{acc}"/>')
-    rows=[('REGISTRATION',nnum),('TYPE','HIGH-WING SINGLE' if is_high(kind) else 'LOW-WING SINGLE')]
+    _type='TAILDRAGGER' if is_taildragger(kind) else ('HIGH-WING SINGLE' if is_high(kind) else 'LOW-WING SINGLE')   # generic TYPE line only
+    rows=[('REGISTRATION',nnum),('TYPE',_type)]
     if field and field!='—': rows.append(('HOME FIELD',field))   # optional row: omitted when no home airport was ordered
     for i,(a,b) in enumerate(rows):
         yy=7.62+i*0.30

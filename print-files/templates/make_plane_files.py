@@ -6,10 +6,12 @@ Outputs (in --out, default ./out/<N-NUMBER>/):
   dad hat   : <N>_dad-hat-embroidery.png (1650x600, 5.5x2 in, thread colours only)
   trucker   : <N>_trucker-embroidery.png (1770x600, 5.9x2 in) - only when --home is given
 All PNGs are transparent, sRGB, 300 DPI. See ../SPECS.md.
-Profiles (generic IDs only, no make/model anywhere): high-wing-nasa (generic high-wing), low-wing-nasa (generic low-wing).
-Legacy wing-type aliases still work: high = high-wing-nasa, low = low-wing-nasa.
-RETIRED Dec 15, 2026: high-wing-1 and low-wing-1..5 are no longer available. They are not mapped to anything;
-asking for one exits with code 2 and names the two current profiles.
+Profiles (generic IDs only, no make/model anywhere), nine since 2026-12-28:
+  high-wing-nasa (High-wing), low-wing-1 (Low-wing 1), low-wing-nasa (Low-wing 2), low-wing-3 (Low-wing 3),
+  low-wing-4 (Low-wing 4), low-wing-5 (Low-wing 5), taildragger-1, taildragger-2, taildragger-3.
+Buyer labels are accepted too (case-insensitive, hyphen or space): "High-wing", "Low-wing 1".."Low-wing 5", "Taildragger 1".."Taildragger 3".
+Legacy wing-type aliases still work: high = high-wing-nasa, low = Low-wing = low-wing-nasa (Low-wing 2).
+Retired: high-wing-1 (exit code 2).
 Examples:
   python3 make_plane_files.py N172SP --profile high-wing-nasa
   python3 make_plane_files.py N8137J --profile low-wing-nasa --home KOSH --garment dark
@@ -43,7 +45,7 @@ def validate_home(raw):
 def main(argv=None):
     ap=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
     import planes3
-    ap.add_argument('n_number'); ap.add_argument('wing',nargs='?',metavar='high|low',help='legacy alias for --profile (high = high-wing-nasa, low = low-wing-nasa)')
+    ap.add_argument('n_number'); ap.add_argument('wing',nargs='?',metavar='high|low',help='legacy alias or buyer label for --profile (high = high-wing-nasa, low = low-wing-nasa)')
     ap.add_argument('--profile',metavar='ID',help='profile ID: '+', '.join(planes3.PROFILE_IDS))
     ap.add_argument('--home',help='home airport identifier (adds HOME FIELD to the tee sheet and the trucker badge)')
     ap.add_argument('--garment',choices=['light','dark','both'],default='both',help='light = navy ink for light/khaki garments, dark = ivory ink for dark garments')

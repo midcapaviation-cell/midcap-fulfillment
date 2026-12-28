@@ -11,8 +11,9 @@ Navy gets ivory/khaki ink; Sand gets the Sand ink treatment (True Navy + Signal 
 Comfort Colors 1717 (navy/khaki/ivory) and Cotton Heritage M2580 (navy-blazer/bone) are no longer offered: those colours are rejected (exit 2).
 Every garment gets a back print plus a one-line bold "MIDCAP AVIATION" left-chest front print (ads/front-mark-v2 line-bold mark, about 4.5 in wide, see left_chest.py).
 
-Args: N-number | wing profile (high-wing-nasa or low-wing-nasa; legacy aliases high|low) | garment colour.
-The old profiles high-wing-1 and low-wing-1..5 were retired on Dec 15, 2026: they are rejected with exit 2 (not mapped).
+Args: N-number | wing profile (one of the nine generic IDs: high-wing-nasa, low-wing-1, low-wing-nasa, low-wing-3, low-wing-4,
+low-wing-5, taildragger-1, taildragger-2, taildragger-3; legacy aliases high|low and buyer labels such as "Low-wing 3" also work) | garment colour.
+Since Dec 28, 2026 the numbered profiles low-wing-1/3/4/5 and the three taildraggers are offered again; only high-wing-1 stays retired (exit 2).
 --product tee (default) | hoodie. Outputs: <N>_<product>-back_<profile>_<colour>.png/.svg,
 <N>_<product>-left-chest_midcap-aviation_PLACEHOLDER_<ink>-ink.png/.svg, and with --proof <N>_<product>-back_<profile>_<colour>_proof.png (front + back views).
 Exit codes: 0 ok, 2 invalid input (N-number, wing, garment, product or home airport).
@@ -44,7 +45,7 @@ def validate_nnumber(raw):
 
 def main(argv=None):
     ap=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('n_number'); ap.add_argument('wing',help='profile ID (high-wing-nasa or low-wing-nasa) or legacy alias high|low; retired high-wing-1 / low-wing-1..5 are rejected'); ap.add_argument('garment',nargs='?',default='navy')
+    ap.add_argument('n_number'); ap.add_argument('wing',help='profile ID (high-wing-nasa, low-wing-1, low-wing-nasa, low-wing-3..5, taildragger-1..3), legacy alias high|low, or buyer label; retired high-wing-1 is rejected'); ap.add_argument('garment',nargs='?',default='navy')
     ap.add_argument('--home',help='optional home airport identifier shown in the data block (e.g. KFDK)')
     ap.add_argument('--out',default=os.path.join(HERE,'output'),help='output folder (default ./output)')
     ap.add_argument('--proof',action='store_true',help='also write a proof image (front + back views + caption strip)')

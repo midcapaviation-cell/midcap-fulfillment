@@ -419,9 +419,14 @@ def clean_personalization(design, raws):
     words like CODE as airport identifiers ("More than one airport identifier found: CODE, KVAD")."""
     text = '\n'.join(raws)
     profile = ''
-    m = re.search(r'(?i)(?:plane\s*profile|wing\s*type|profile)\s*[:：\-]\s*(high|low)', text)
+    # 2026-12-28: capture the FULL option chosen in the separate "Plane profile" field, including its number
+    # ("Low-wing 3" must stay "Low-wing 3", never collapse to "Low-wing"). Nine generic options:
+    # High-wing, Low-wing 1..5, Taildragger 1..3. A plain "Low-wing" stays "Low-wing" (= Low-wing 2 downstream).
+    m = re.search(r'(?i)(?:plane\s*profile|wing\s*type|profile)\s*[:：\-]\s*'
+                  r'((?:high|low)\s*-?\s*wing(?:\s*-?\s*(?:[0-9]+|one|two|three|four|five)\b)?'
+                  r'|tail\s*-?\s*draggers?(?:\s*-?\s*(?:[0-9]+|one|two|three)\b)?)', text)
     if m:
-        profile = 'Low-wing' if m.group(1).lower() == 'low' else 'High-wing'
+        profile = ' '.join(m.group(1).split())
     parts = []
     pieces = re.split(r'[\n;|]+', text)
     for piece in pieces:
