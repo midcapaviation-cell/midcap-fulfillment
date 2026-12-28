@@ -309,7 +309,7 @@ def item_text(item):
 def classify(item):
     """-> (design, product) design: homefield | yourplane | None (not personalized)."""
     t = item_text(item).lower()
-    product = 'hoodie' if re.search(r'hoodie|sweatshirt', t) else 'trucker' if re.search(r'trucker|hat|cap\b', t) else 'tee'
+    product = 'hoodie' if re.search(r'hoodie|sweatshirt', t) else 'trucker' if re.search(r'\b(trucker|hat|cap)\b', t) else 'tee'
     if re.search(r'home\s*-?\s*field|airport diagram', t):
         return 'homefield', product
     if re.search(r'your\s*plane|tail number|personalized airplane|n-number', t):
